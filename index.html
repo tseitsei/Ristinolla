@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="fi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Ristinolla</title>
+    <link rel="stylesheet" href="ristinolla.css" />
+  </head>
+  <body>
+    <div class="game-shell">
+      <header class="hud">
+        <h1>Ristinolla</h1>
+        <div id="choice-container" class="choice-container" style="display: none;">
+          <span>Valitse merkki:</span>
+          <button id="btn-x" class="choice-btn">✕</button>
+          <button id="btn-o" class="choice-btn">○</button>
+        </div>
+        <div class="status"><span class="dot"></span><span id="status-text">Sinun vuorosi</span></div>
+      </header>
+
+      <main class="board-stage" aria-label="Ristinollapelin ääretön pelialusta">
+        <div id="board" class="board" role="grid" aria-label="Ääretön ristinolla-ruudukko"></div>
+      </main>
+    </div>
+    <script src="ristinolla.js"></script>
+  </body>
+</html>

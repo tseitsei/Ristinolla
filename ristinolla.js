@@ -1,0 +1,387 @@
+// Ristinolla (Tic-Tac-Toe) Game
+// Ääretön peli - uusi peli alkaa kun voittaja löytyy
+
+let HUMAN = 'X';
+let AI = 'O';
+const EMPTY = '';
+const CELL_SIZE = 72;
+const WIN_LENGTH = 5;
+const INITIAL_BOARD_RADIUS = 20;
+const CANDIDATE_RADIUS = 2;
+
+let board = new Map(); // Sparse board: "x,y" -> player
+let gameActive = false;
+let gameOver = false;
+let offsetX = 0;
+let offsetY = 0;
+let gameStarted = false;
+let renderedBounds = null;
+
+// Näytä merkinnän valinta
+function showChoiceScreen() {
+  const choiceContainer = document.getElementById('choice-container');
+  const statusDiv = document.querySelector('.status');
+  choiceContainer.style.display = 'inline-flex';
+  statusDiv.style.display = 'none';
+}
+
+// Piilota merkinnän valinta
+function hideChoiceScreen() {
+  const choiceContainer = document.getElementById('choice-container');
+  const statusDiv = document.querySelector('.status');
+  choiceContainer.style.display = 'none';
+  statusDiv.style.display = 'inline-flex';
+}
+
+// Aloita peli valitulla merkillä
+function startGameWithChoice(playerChoice) {
+  HUMAN = playerChoice;
+  AI = playerChoice === 'X' ? 'O' : 'X';
+  gameStarted = true;
+  hideChoiceScreen();
+  initGame();
+}
+
+function centerBoardView() {
+  const boardStage = document.querySelector('.board-stage');
+  boardStage.scrollLeft = (boardStage.scrollWidth - boardStage.clientWidth) / 2;
+  boardStage.scrollTop = (boardStage.scrollHeight - boardStage.clientHeight) / 2;
+}
+
+// Alusta peli
+function initGame() {
+  board.clear();
+  gameActive = true;
+  gameOver = false;
+  offsetX = 0;
+  offsetY = 0;
+  renderedBounds = null;
+  const boardStage = document.querySelector('.board-stage');
+  boardStage.scrollLeft = 0;
+  boardStage.scrollTop = 0;
+  renderBoard();
+  centerBoardView();
+  updateStatus('Sinun vuorosi', HUMAN);
+}
+
+// Palauta solun arvo
+function getCell(x, y) {
+  const key = `${x},${y}`;
+  return board.has(key) ? board.get(key) : EMPTY;
+}
+
+// Aseta solun arvo
+function setCell(x, y, value) {
+  const key = `${x},${y}`;
+  if (value === EMPTY) {
+    board.delete(key);
+  } else {
+    board.set(key, value);
+  }
+}
+
+// Etsi kaikki käytetyt solut
+function getUsedCells() {
+  return Array.from(board.entries()).map(([key, value]) => {
+    const [x, y] = key.split(',').map(Number);
+    return { x, y, value };
+  });
+}
+
+// Etsi pelin rajat
+function getBounds() {
+  const cells = getUsedCells();
+  if (cells.length === 0) {
+    return {
+      minX: -INITIAL_BOARD_RADIUS,
+      maxX: INITIAL_BOARD_RADIUS,
+      minY: -INITIAL_BOARD_RADIUS,
+      maxY: INITIAL_BOARD_RADIUS
+    };
+  }
+  
+  let minX = Infinity, maxX = -Infinity;
+  let minY = Infinity, maxY = -Infinity;
+  
+  for (const { x, y } of cells) {
+    minX = Math.min(minX, x);
+    maxX = Math.max(maxX, x);
+    minY = Math.min(minY, y);
+    maxY = Math.max(maxY, y);
+  }
+  
+  // Lisää marginaali
+  minX = Math.min(minX - 2, -INITIAL_BOARD_RADIUS);
+  maxX = Math.max(maxX + 2, INITIAL_BOARD_RADIUS);
+  minY = Math.min(minY - 2, -INITIAL_BOARD_RADIUS);
+  maxY = Math.max(maxY + 2, INITIAL_BOARD_RADIUS);
+  
+  return { minX, maxX, minY, maxY };
+}
+
+// Piirretään pelilauta
+function renderBoard() {
+  const boardDiv = document.getElementById('board');
+  const boardStage = document.querySelector('.board-stage');
+  boardDiv.innerHTML = '';
+  
+  const bounds = getBounds();
+  const scrollShiftX = renderedBounds
+    ? (renderedBounds.minX - bounds.minX) * CELL_SIZE
+    : 0;
+  const scrollShiftY = renderedBounds
+    ? (renderedBounds.minY - bounds.minY) * CELL_SIZE
+    : 0;
+  
+  for (let y = bounds.minY; y <= bounds.maxY; y++) {
+    for (let x = bounds.minX; x <= bounds.maxX; x++) {
+      const cell = document.createElement('div');
+      cell.className = 'cell';
+      const value = getCell(x, y);
+      cell.textContent = value;
+      cell.dataset.x = x;
+      cell.dataset.y = y;
+      cell.style.left = (x - bounds.minX) * CELL_SIZE + 'px';
+      cell.style.top = (y - bounds.minY) * CELL_SIZE + 'px';
+      
+      if (value === HUMAN) {
+        cell.classList.add('x');
+      } else if (value === AI) {
+        cell.classList.add('o');
+      }
+      
+      if (value === EMPTY) {
+        cell.addEventListener('click', () => humanMove(x, y));
+      }
+      
+      boardDiv.appendChild(cell);
+    }
+  }
+  
+  // Aseta board koko
+  const width = (bounds.maxX - bounds.minX + 1) * CELL_SIZE;
+  const height = (bounds.maxY - bounds.minY + 1) * CELL_SIZE;
+  boardDiv.style.width = width + 'px';
+  boardDiv.style.height = height + 'px';
+  boardStage.scrollLeft += scrollShiftX;
+  boardStage.scrollTop += scrollShiftY;
+  renderedBounds = bounds;
+}
+
+// Ihmisen siirto
+function humanMove(x, y) {
+  if (!gameActive || gameOver) return;
+  if (getCell(x, y) !== EMPTY) return;
+  
+  setCell(x, y, HUMAN);
+  gameActive = false;
+  
+  if (checkWinner(HUMAN)) {
+    updateStatus('Voitit! 🎉', HUMAN);
+    gameOver = true;
+    renderBoard();
+    setTimeout(() => {
+      gameStarted = false;
+      showChoiceScreen();
+    }, 4000);
+    return;
+  }
+  
+  renderBoard();
+  updateStatus('Tekoälyn vuoro...', AI);
+  setTimeout(aiMove, 500);
+}
+
+// Tekoälyn siirto
+function aiMove() {
+  if (gameActive || gameOver) return;
+  
+  const cells = getUsedCells();
+  const emptyIndices = getCandidateMoves(cells);
+  
+  if (emptyIndices.length === 0) return;
+  
+  let moveCoord = findWinningMove(AI, emptyIndices) ||
+                  findWinningMove(HUMAN, emptyIndices);
+
+  if (!moveCoord) {
+    let bestScore = -Infinity;
+    const bestMoves = [];
+
+    for (const move of emptyIndices) {
+      const attackScore = scoreMove(AI, move.x, move.y);
+      const defenseScore = scoreMove(HUMAN, move.x, move.y);
+      const score = attackScore + defenseScore * 1.1;
+
+      if (score > bestScore) {
+        bestScore = score;
+        bestMoves.length = 0;
+        bestMoves.push(move);
+      } else if (score === bestScore) {
+        bestMoves.push(move);
+      }
+    }
+
+    moveCoord = bestMoves[Math.floor(Math.random() * bestMoves.length)];
+  }
+  
+  setCell(moveCoord.x, moveCoord.y, AI);
+  gameActive = false;
+  
+  if (checkWinner(AI)) {
+    updateStatus('Tekoäly voitti! 🤖', AI);
+    gameOver = true;
+    renderBoard();
+    setTimeout(() => {
+      gameStarted = false;
+      showChoiceScreen();
+    }, 2000);
+    return;
+  }
+  
+  renderBoard();
+  gameActive = true;
+  updateStatus('Sinun vuorosi', HUMAN);
+}
+
+function getCandidateMoves(cells) {
+  const emptyIndices = [];
+  const checked = new Set();
+
+  for (const { x, y } of cells) {
+    for (let dx = -CANDIDATE_RADIUS; dx <= CANDIDATE_RADIUS; dx++) {
+      for (let dy = -CANDIDATE_RADIUS; dy <= CANDIDATE_RADIUS; dy++) {
+        const nx = x + dx;
+        const ny = y + dy;
+        const key = `${nx},${ny}`;
+        if (!checked.has(key) && getCell(nx, ny) === EMPTY) {
+          emptyIndices.push({ x: nx, y: ny });
+          checked.add(key);
+        }
+      }
+    }
+  }
+
+  return emptyIndices;
+}
+
+// Etsi voittava siirto pelaajalle
+function findWinningMove(player, emptyIndices) {
+  for (const { x, y } of emptyIndices) {
+    setCell(x, y, player);
+    if (checkWinner(player)) {
+      setCell(x, y, EMPTY);
+      return { x, y };
+    }
+    setCell(x, y, EMPTY);
+  }
+  return null;
+}
+
+function scoreMove(player, x, y) {
+  setCell(x, y, player);
+  let score = 0;
+
+  for (let dx = -1; dx <= 1; dx++) {
+    for (let dy = -1; dy <= 1; dy++) {
+      if (dx === 0 && dy === 0) continue;
+      if (dx < 0 || (dx === 0 && dy < 0)) continue;
+
+      let count = 1;
+      let openEnds = 0;
+
+      for (const direction of [-1, 1]) {
+        let distance = 1;
+        while (getCell(x + dx * distance * direction, y + dy * distance * direction) === player) {
+          count++;
+          distance++;
+        }
+        if (getCell(x + dx * distance * direction, y + dy * distance * direction) === EMPTY) {
+          openEnds++;
+        }
+      }
+
+      if (count >= WIN_LENGTH) {
+        score += 1_000_000;
+      } else if (count === 4) {
+        score += openEnds === 2 ? 100_000 : openEnds === 1 ? 10_000 : 0;
+      } else if (count === 3) {
+        score += openEnds === 2 ? 1_000 : openEnds === 1 ? 100 : 0;
+      } else if (count === 2) {
+        score += openEnds === 2 ? 10 : openEnds === 1 ? 1 : 0;
+      }
+    }
+  }
+
+  setCell(x, y, EMPTY);
+  return score;
+}
+
+// Tarkista voittaja ympärillä olevia soluja
+function checkWinner(player) {
+  const cells = getUsedCells();
+  
+  if (cells.length < WIN_LENGTH) return false;
+  
+  // Tarkista viiden peräkkäisen merkin rivit kaikkiin suuntiin
+  for (const cell of cells) {
+    if (getCell(cell.x, cell.y) !== player) continue;
+    
+    // Suorat rivit
+    for (let dx = -1; dx <= 1; dx++) {
+      for (let dy = -1; dy <= 1; dy++) {
+        if (dx === 0 && dy === 0) continue;
+        
+        let count = 1;
+        
+        // Etupuoli
+        for (let i = 1; i < WIN_LENGTH; i++) {
+          if (getCell(cell.x + dx * i, cell.y + dy * i) === player) {
+            count++;
+          } else {
+            break;
+          }
+        }
+        
+        // Takapuoli
+        for (let i = 1; i < WIN_LENGTH; i++) {
+          if (getCell(cell.x - dx * i, cell.y - dy * i) === player) {
+            count++;
+          } else {
+            break;
+          }
+        }
+        
+        if (count >= WIN_LENGTH) return true;
+      }
+    }
+  }
+  
+  return false;
+}
+
+// Tarkista onko lauta täynnä (tässä ei koskaan toteudu äärettömässä laudassa)
+function isBoardFull() {
+  return false;
+}
+
+// Päivitä statusteksti
+function updateStatus(message, player) {
+  const statusText = document.getElementById('status-text');
+  if (statusText) {
+    statusText.textContent = message;
+  }
+}
+
+// Käynnistä peli lataamisen jälkeen
+document.addEventListener('DOMContentLoaded', () => {
+  const btnX = document.getElementById('btn-x');
+  const btnO = document.getElementById('btn-o');
+  
+  btnX.addEventListener('click', () => startGameWithChoice('X'));
+  btnO.addEventListener('click', () => startGameWithChoice('O'));
+  
+  renderBoard();
+  centerBoardView();
+  showChoiceScreen();
+});
