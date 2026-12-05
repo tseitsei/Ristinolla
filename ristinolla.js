@@ -16,6 +16,7 @@ let offsetX = 0;
 let offsetY = 0;
 let gameStarted = false;
 let renderedBounds = null;
+let highlightedAiMove = null;
 
 // Näytä merkinnän valinta
 function showChoiceScreen() {
@@ -56,6 +57,7 @@ function initGame() {
   offsetX = 0;
   offsetY = 0;
   renderedBounds = null;
+  highlightedAiMove = null;
   const boardStage = document.querySelector('.board-stage');
   boardStage.scrollLeft = 0;
   boardStage.scrollTop = 0;
@@ -149,6 +151,10 @@ function renderBoard() {
       } else if (value === AI) {
         cell.classList.add('o');
       }
+
+      if (highlightedAiMove?.x === x && highlightedAiMove?.y === y) {
+        cell.classList.add('ai-last-move');
+      }
       
       if (value === EMPTY) {
         cell.addEventListener('click', () => humanMove(x, y));
@@ -173,6 +179,7 @@ function humanMove(x, y) {
   if (!gameActive || gameOver) return;
   if (getCell(x, y) !== EMPTY) return;
   
+  highlightedAiMove = null;
   setCell(x, y, HUMAN);
   gameActive = false;
   
@@ -226,6 +233,7 @@ function aiMove() {
   }
   
   setCell(moveCoord.x, moveCoord.y, AI);
+  highlightedAiMove = moveCoord;
   gameActive = false;
   
   if (checkWinner(AI)) {
