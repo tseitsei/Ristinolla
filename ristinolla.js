@@ -17,6 +17,7 @@ let offsetY = 0;
 let gameStarted = false;
 let renderedBounds = null;
 let highlightedAiMove = null;
+let winningLine = new Set();
 
 // Näytä merkinnän valinta
 function showChoiceScreen() {
@@ -58,6 +59,7 @@ function initGame() {
   offsetY = 0;
   renderedBounds = null;
   highlightedAiMove = null;
+  winningLine = new Set();
   const boardStage = document.querySelector('.board-stage');
   boardStage.scrollLeft = 0;
   boardStage.scrollTop = 0;
@@ -155,6 +157,9 @@ function renderBoard() {
       if (highlightedAiMove?.x === x && highlightedAiMove?.y === y) {
         cell.classList.add('ai-last-move');
       }
+      if (winningLine.has(`${x},${y}`)) {
+        cell.classList.add('winning-cell');
+      }
       
       if (value === EMPTY) {
         cell.addEventListener('click', () => humanMove(x, y));
@@ -183,7 +188,9 @@ function humanMove(x, y) {
   setCell(x, y, HUMAN);
   gameActive = false;
   
-  if (checkWinner(HUMAN)) {
+  const humanWinningLine = findWinningLine(HUMAN);
+  if (humanWinningLine) {
+    winningLine = new Set(humanWinningLine.map(({ x, y }) => `${x},${y}`));
     updateStatus('Voitit! 🎉', HUMAN);
     gameOver = true;
     renderBoard();
@@ -236,7 +243,10 @@ function aiMove() {
   highlightedAiMove = moveCoord;
   gameActive = false;
   
-  if (checkWinner(AI)) {
+  const aiWinningLine = findWinningLine(AI);
+  if (aiWinningLine) {
+    winningLine = new Set(aiWinningLine.map(({ x, y }) => `${x},${y}`));
+    highlightedAiMove = null;
     updateStatus('Tekoäly voitti! 🤖', AI);
     gameOver = true;
     renderBoard();
@@ -325,47 +335,33 @@ function scoreMove(player, x, y) {
   return score;
 }
 
-// Tarkista voittaja ympärillä olevia soluja
-function checkWinner(player) {
+// Etsi viisi peräkkäistä merkkiä voittajalle
+function findWinningLine(player) {
   const cells = getUsedCells();
-  
-  if (cells.length < WIN_LENGTH) return false;
-  
-  // Tarkista viiden peräkkäisen merkin rivit kaikkiin suuntiin
+
+  if (cells.length < WIN_LENGTH) return null;
+
+  const directions = [[1, 0], [0, 1], [1, 1], [1, -1]];
   for (const cell of cells) {
     if (getCell(cell.x, cell.y) !== player) continue;
-    
-    // Suorat rivit
-    for (let dx = -1; dx <= 1; dx++) {
-      for (let dy = -1; dy <= 1; dy++) {
-        if (dx === 0 && dy === 0) continue;
-        
-        let count = 1;
-        
-        // Etupuoli
-        for (let i = 1; i < WIN_LENGTH; i++) {
-          if (getCell(cell.x + dx * i, cell.y + dy * i) === player) {
-            count++;
-          } else {
-            break;
-          }
-        }
-        
-        // Takapuoli
-        for (let i = 1; i < WIN_LENGTH; i++) {
-          if (getCell(cell.x - dx * i, cell.y - dy * i) === player) {
-            count++;
-          } else {
-            break;
-          }
-        }
-        
-        if (count >= WIN_LENGTH) return true;
+
+    for (const [dx, dy] of directions) {
+      const line = [];
+      for (let i = 0; i < WIN_LENGTH; i++) {
+        const x = cell.x + dx * i;
+        const y = cell.y + dy * i;
+        if (getCell(x, y) !== player) break;
+        line.push({ x, y });
       }
+      if (line.length === WIN_LENGTH) return line;
     }
   }
-  
-  return false;
+
+  return null;
+}
+
+function checkWinner(player) {
+  return findWinningLine(player) !== null;
 }
 
 // Tarkista onko lauta täynnä (tässä ei koskaan toteudu äärettömässä laudassa)
