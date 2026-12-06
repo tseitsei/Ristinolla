@@ -8,6 +8,8 @@ const CELL_SIZE = 72;
 const WIN_LENGTH = 5;
 const INITIAL_BOARD_RADIUS = 20;
 const CANDIDATE_RADIUS = 2;
+const MIN_BOARD_ZOOM = 0.5;
+const MAX_BOARD_ZOOM = 2.5;
 
 let board = new Map(); // Sparse board: "x,y" -> player
 let gameActive = false;
@@ -18,6 +20,7 @@ let gameStarted = false;
 let renderedBounds = null;
 let highlightedAiMove = null;
 let winningLine = new Set();
+let boardZoom = 1;
 
 // Näytä merkinnän valinta
 function showChoiceScreen() {
@@ -48,6 +51,121 @@ function centerBoardView() {
   const boardStage = document.querySelector('.board-stage');
   boardStage.scrollLeft = (boardStage.scrollWidth - boardStage.clientWidth) / 2;
   boardStage.scrollTop = (boardStage.scrollHeight - boardStage.clientHeight) / 2;
+}
+
+function getStagePoint(event, boardStage) {
+  const rect = boardStage.getBoundingClientRect();
+  return {
+    x: event.clientX - rect.left - boardStage.clientLeft,
+    y: event.clientY - rect.top - boardStage.clientTop
+  };
+}
+
+function getPinchState(pointers) {
+  const [first, second] = Array.from(pointers.values());
+  const midpoint = {
+    x: (first.x + second.x) / 2,
+    y: (first.y + second.y) / 2
+  };
+  return {
+    distance: Math.hypot(second.x - first.x, second.y - first.y),
+    midpoint
+  };
+}
+
+function zoomBoard(boardStage, scale, anchor, point) {
+  const boardDiv = document.getElementById('board');
+  const boardLeft = boardDiv.offsetLeft;
+  const boardTop = boardDiv.offsetTop;
+  boardZoom = Math.max(MIN_BOARD_ZOOM, Math.min(MAX_BOARD_ZOOM, scale));
+  boardDiv.style.zoom = boardZoom;
+  boardStage.scrollLeft = boardLeft + anchor.x * boardZoom - point.x;
+  boardStage.scrollTop = boardTop + anchor.y * boardZoom - point.y;
+}
+
+function setupBoardTouchControls() {
+  const boardStage = document.querySelector('.board-stage');
+  const pointers = new Map();
+  let pinchStart = null;
+  let panPointer = null;
+  let panStart = null;
+  let gestureMoved = false;
+  let suppressClick = false;
+
+  boardStage.addEventListener('pointerdown', (event) => {
+    if (event.pointerType !== 'touch') return;
+
+    boardStage.setPointerCapture(event.pointerId);
+    const point = getStagePoint(event, boardStage);
+    pointers.set(event.pointerId, point);
+
+    if (pointers.size === 1) {
+      panPointer = event.pointerId;
+      panStart = { point, scrollLeft: boardStage.scrollLeft, scrollTop: boardStage.scrollTop };
+      gestureMoved = false;
+    } else if (pointers.size === 2) {
+      const { distance, midpoint } = getPinchState(pointers);
+      pinchStart = {
+        distance,
+        zoom: boardZoom,
+        anchor: {
+          x: (boardStage.scrollLeft + midpoint.x - document.getElementById('board').offsetLeft) / boardZoom,
+          y: (boardStage.scrollTop + midpoint.y - document.getElementById('board').offsetTop) / boardZoom
+        }
+      };
+      gestureMoved = true;
+    }
+  });
+
+  boardStage.addEventListener('pointermove', (event) => {
+    if (!pointers.has(event.pointerId)) return;
+
+    const point = getStagePoint(event, boardStage);
+    pointers.set(event.pointerId, point);
+
+    if (pointers.size >= 2 && pinchStart) {
+      const { distance, midpoint } = getPinchState(pointers);
+      zoomBoard(boardStage, pinchStart.zoom * distance / pinchStart.distance, pinchStart.anchor, midpoint);
+      gestureMoved = true;
+    } else if (event.pointerId === panPointer && panStart) {
+      const deltaX = point.x - panStart.point.x;
+      const deltaY = point.y - panStart.point.y;
+      if (Math.abs(deltaX) > 4 || Math.abs(deltaY) > 4) gestureMoved = true;
+      boardStage.scrollLeft = panStart.scrollLeft - deltaX;
+      boardStage.scrollTop = panStart.scrollTop - deltaY;
+    }
+  });
+
+  const endPointer = (event) => {
+    if (!pointers.has(event.pointerId)) return;
+    pointers.delete(event.pointerId);
+
+    if (gestureMoved) {
+      suppressClick = true;
+      setTimeout(() => {
+        suppressClick = false;
+      }, 0);
+    }
+    if (pointers.size === 1) {
+      const [pointerId, point] = pointers.entries().next().value;
+      panPointer = pointerId;
+      panStart = { point, scrollLeft: boardStage.scrollLeft, scrollTop: boardStage.scrollTop };
+      pinchStart = null;
+    } else {
+      panPointer = null;
+      panStart = null;
+      pinchStart = null;
+    }
+  };
+
+  boardStage.addEventListener('pointerup', endPointer);
+  boardStage.addEventListener('pointercancel', endPointer);
+  boardStage.addEventListener('click', (event) => {
+    if (!suppressClick) return;
+    event.preventDefault();
+    event.stopPropagation();
+    suppressClick = false;
+  }, true);
 }
 
 // Alusta peli
@@ -385,6 +503,7 @@ document.addEventListener('DOMContentLoaded', () => {
   btnX.addEventListener('click', () => startGameWithChoice('X'));
   btnO.addEventListener('click', () => startGameWithChoice('O'));
   
+  setupBoardTouchControls();
   renderBoard();
   centerBoardView();
   showChoiceScreen();
