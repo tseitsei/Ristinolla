@@ -8,7 +8,7 @@ const CELL_SIZE = 72;
 const WIN_LENGTH = 5;
 const INITIAL_BOARD_RADIUS = 20;
 const CANDIDATE_RADIUS = 2;
-const MIN_BOARD_ZOOM = 0.5;
+const MIN_BOARD_ZOOM = 0.1;
 const MAX_BOARD_ZOOM = 2.5;
 
 let board = new Map(); // Sparse board: "x,y" -> player
