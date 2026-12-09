@@ -28,6 +28,7 @@ function showChoiceScreen() {
   const statusDiv = document.querySelector('.status');
   choiceContainer.style.display = 'inline-flex';
   statusDiv.style.display = 'none';
+  updateZoomControlVisibility();
 }
 
 // Piilota merkinnän valinta
@@ -36,6 +37,13 @@ function hideChoiceScreen() {
   const statusDiv = document.querySelector('.status');
   choiceContainer.style.display = 'none';
   statusDiv.style.display = 'inline-flex';
+  updateZoomControlVisibility();
+}
+
+function updateZoomControlVisibility() {
+  const isTouchScreen = navigator.maxTouchPoints > 0 ||
+    window.matchMedia('(pointer: coarse)').matches;
+  document.getElementById('zoom-control').hidden = isTouchScreen;
 }
 
 // Aloita peli valitulla merkillä
@@ -79,8 +87,27 @@ function zoomBoard(boardStage, scale, anchor, point) {
   const boardTop = boardDiv.offsetTop;
   boardZoom = Math.max(MIN_BOARD_ZOOM, Math.min(MAX_BOARD_ZOOM, scale));
   boardDiv.style.zoom = boardZoom;
+  document.getElementById('board-zoom').value = Math.round(boardZoom * 100);
   boardStage.scrollLeft = boardLeft + anchor.x * boardZoom - point.x;
   boardStage.scrollTop = boardTop + anchor.y * boardZoom - point.y;
+}
+
+function setupBoardZoomControl() {
+  const boardStage = document.querySelector('.board-stage');
+  const zoomControl = document.getElementById('board-zoom');
+
+  zoomControl.addEventListener('input', () => {
+    const point = {
+      x: boardStage.clientWidth / 2,
+      y: boardStage.clientHeight / 2
+    };
+    const boardDiv = document.getElementById('board');
+    const anchor = {
+      x: (boardStage.scrollLeft + point.x - boardDiv.offsetLeft) / boardZoom,
+      y: (boardStage.scrollTop + point.y - boardDiv.offsetTop) / boardZoom
+    };
+    zoomBoard(boardStage, Number(zoomControl.value) / 100, anchor, point);
+  });
 }
 
 function setupBoardTouchControls() {
@@ -504,6 +531,7 @@ document.addEventListener('DOMContentLoaded', () => {
   btnO.addEventListener('click', () => startGameWithChoice('O'));
   
   setupBoardTouchControls();
+  setupBoardZoomControl();
   renderBoard();
   centerBoardView();
   showChoiceScreen();

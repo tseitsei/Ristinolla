@@ -18,9 +18,15 @@
         <div class="status"><span class="dot"></span><span id="status-text">Sinun vuorosi</span></div>
       </header>
 
-      <main class="board-stage" aria-label="Ristinollapelin ääretön pelialusta">
-        <div id="board" class="board" role="grid" aria-label="Ääretön ristinolla-ruudukko"></div>
-      </main>
+      <div class="board-area">
+        <main class="board-stage" aria-label="Ristinollapelin ääretön pelialusta">
+          <div id="board" class="board" role="grid" aria-label="Ääretön ristinolla-ruudukko"></div>
+        </main>
+        <label id="zoom-control" class="zoom-control" for="board-zoom" hidden>
+          <span class="visually-hidden">Ruudukon zoomaus</span>
+          <input id="board-zoom" type="range" min="10" max="250" step="5" value="100" aria-label="Ruudukon zoomaus" />
+        </label>
+      </div>
     </div>
     <script src="ristinolla.js"></script>
   </body>
