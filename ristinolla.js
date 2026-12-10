@@ -45,6 +45,7 @@ function updateZoomControlVisibility() {
   const isTouchScreen = navigator.maxTouchPoints > 0 ||
     window.matchMedia('(pointer: coarse)').matches;
   document.getElementById('zoom-control').hidden = isTouchScreen;
+  document.getElementById('info-button').hidden = isTouchScreen;
 }
 
 // Aloita peli valitulla merkillä
