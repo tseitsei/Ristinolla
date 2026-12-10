@@ -142,6 +142,33 @@ function setupBoardZoomControl() {
   });
 }
 
+function setupShortcutDialog() {
+  const infoButton = document.getElementById('info-button');
+  const shortcutDialog = document.getElementById('shortcut-dialog');
+  const closeButton = document.getElementById('close-shortcut-dialog');
+  const showDialog = () => {
+    if (!shortcutDialog.open) shortcutDialog.showModal();
+  };
+
+  infoButton.addEventListener('click', showDialog);
+  closeButton.addEventListener('click', () => shortcutDialog.close());
+
+  document.addEventListener('keydown', (event) => {
+    if (event.key.toLowerCase() !== 'i' || event.ctrlKey || event.metaKey || event.altKey ||
+        (event.target instanceof HTMLInputElement && event.target.type !== 'range') ||
+        event.target instanceof HTMLTextAreaElement || event.target instanceof HTMLSelectElement ||
+        (event.target instanceof HTMLElement && event.target.isContentEditable)) {
+      return;
+    }
+
+    if (shortcutDialog.open) {
+      shortcutDialog.close();
+    } else {
+      showDialog();
+    }
+  });
+}
+
 function setupBoardTouchControls() {
   const boardStage = document.querySelector('.board-stage');
   const pointers = new Map();
@@ -564,6 +591,7 @@ document.addEventListener('DOMContentLoaded', () => {
   
   setupBoardTouchControls();
   setupBoardZoomControl();
+  setupShortcutDialog();
   renderBoard();
   centerBoardView();
   showChoiceScreen();

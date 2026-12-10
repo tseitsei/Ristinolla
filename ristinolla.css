@@ -168,6 +168,116 @@
         border: 0;
       }
 
+      .info-button {
+        position: fixed;
+        right: 1.25rem;
+        bottom: 1.25rem;
+        z-index: 2;
+        width: 3rem;
+        height: 3rem;
+        border: 1px solid rgba(148, 163, 184, 0.4);
+        border-radius: 50%;
+        background: var(--panel);
+        color: var(--text);
+        box-shadow: 0 4px 18px var(--shadow);
+        font-size: 1rem;
+        font-weight: 700;
+        cursor: pointer;
+        transition: background 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+      }
+
+      .info-button:hover {
+        transform: translateY(-2px);
+        border-color: var(--x);
+        background: var(--panel-alt);
+      }
+
+      .info-button:focus-visible,
+      .dialog-close:focus-visible {
+        outline: 2px solid var(--x);
+        outline-offset: 3px;
+      }
+
+      .shortcut-dialog {
+        width: min(26rem, calc(100vw - 2rem));
+        padding: 0;
+        border: 1px solid rgba(148, 163, 184, 0.3);
+        border-radius: 12px;
+        background: #0f172a;
+        color: var(--text);
+        box-shadow: 0 20px 60px rgba(2, 6, 23, 0.65);
+      }
+
+      .shortcut-dialog::backdrop {
+        background: rgba(2, 6, 23, 0.72);
+        backdrop-filter: blur(3px);
+      }
+
+      .shortcut-dialog-content {
+        padding: 1.25rem;
+      }
+
+      .shortcut-dialog-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+      }
+
+      .shortcut-dialog-header h2 {
+        margin: 0;
+        font-size: 1.25rem;
+      }
+
+      .dialog-close {
+        width: 2rem;
+        height: 2rem;
+        border: 1px solid rgba(148, 163, 184, 0.35);
+        border-radius: 6px;
+        background: var(--panel-alt);
+        color: var(--text);
+        font-size: 1.25rem;
+        cursor: pointer;
+      }
+
+      .dialog-close:hover {
+        border-color: var(--x);
+      }
+
+      .shortcut-list {
+        display: grid;
+        gap: 0.9rem;
+        margin: 1.25rem 0 0;
+      }
+
+      .shortcut-list > div {
+        display: grid;
+        grid-template-columns: 5rem 1fr;
+        align-items: center;
+        gap: 0.75rem;
+      }
+
+      .shortcut-list dt {
+        display: flex;
+        gap: 0.35rem;
+      }
+
+      .shortcut-list dd {
+        margin: 0;
+        color: var(--muted);
+      }
+
+      .shortcut-list kbd {
+        min-width: 1.6rem;
+        padding: 0.2rem 0.35rem;
+        border: 1px solid rgba(148, 163, 184, 0.35);
+        border-radius: 4px;
+        background: var(--panel-alt);
+        color: var(--text);
+        font: inherit;
+        text-align: center;
+      }
+
       .board {
         position: relative;
         background-image:

@@ -28,6 +28,21 @@
         </label>
       </div>
     </div>
+    <button id="info-button" class="info-button" type="button" aria-label="Näytä pikanäppäimet" aria-haspopup="dialog">i</button>
+    <dialog id="shortcut-dialog" class="shortcut-dialog" aria-labelledby="shortcut-title">
+      <div class="shortcut-dialog-content">
+        <header class="shortcut-dialog-header">
+          <h2 id="shortcut-title">Pikanäppäimet</h2>
+          <button id="close-shortcut-dialog" class="dialog-close" type="button" aria-label="Sulje">×</button>
+        </header>
+        <dl class="shortcut-list">
+          <div><dt><kbd>X</kbd> / <kbd>O</kbd></dt><dd>Valitse merkki aloitusruudussa</dd></div>
+          <div><dt><kbd>+</kbd></dt><dd>Lähennä pelilautaa</dd></div>
+          <div><dt><kbd>-</kbd></dt><dd>Loitonna pelilautaa</dd></div>
+          <div><dt><kbd>R</kbd></dt><dd>Palauta alkuperäinen zoomaus</dd></div>
+        </dl>
+      </div>
+    </dialog>
     <script src="ristinolla.js"></script>
   </body>
 </html>
