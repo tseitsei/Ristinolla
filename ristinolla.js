@@ -10,6 +10,7 @@ const INITIAL_BOARD_RADIUS = 20;
 const CANDIDATE_RADIUS = 2;
 const MIN_BOARD_ZOOM = 0.1;
 const MAX_BOARD_ZOOM = 2.5;
+const INITIAL_BOARD_ZOOM = 1;
 
 let board = new Map(); // Sparse board: "x,y" -> player
 let gameActive = false;
@@ -20,7 +21,7 @@ let gameStarted = false;
 let renderedBounds = null;
 let highlightedAiMove = null;
 let winningLine = new Set();
-let boardZoom = 1;
+let boardZoom = INITIAL_BOARD_ZOOM;
 
 // Näytä merkinnän valinta
 function showChoiceScreen() {
@@ -96,7 +97,7 @@ function setupBoardZoomControl() {
   const boardStage = document.querySelector('.board-stage');
   const zoomControl = document.getElementById('board-zoom');
 
-  zoomControl.addEventListener('input', () => {
+  const zoomAtCenter = (scale) => {
     const point = {
       x: boardStage.clientWidth / 2,
       y: boardStage.clientHeight / 2
@@ -106,7 +107,32 @@ function setupBoardZoomControl() {
       x: (boardStage.scrollLeft + point.x - boardDiv.offsetLeft) / boardZoom,
       y: (boardStage.scrollTop + point.y - boardDiv.offsetTop) / boardZoom
     };
-    zoomBoard(boardStage, Number(zoomControl.value) / 100, anchor, point);
+    zoomBoard(boardStage, scale, anchor, point);
+  };
+
+  zoomControl.addEventListener('input', () => {
+    zoomAtCenter(Number(zoomControl.value) / 100);
+  });
+
+  document.addEventListener('keydown', (event) => {
+    const key = event.key.toLowerCase();
+    const isZoomIn = event.key === '+';
+    const isZoomOut = event.key === '-';
+    if ((key !== 'r' && !isZoomIn && !isZoomOut) ||
+        event.ctrlKey || event.metaKey || event.altKey ||
+        (event.target instanceof HTMLInputElement && event.target.type !== 'range') ||
+        event.target instanceof HTMLTextAreaElement || event.target instanceof HTMLSelectElement ||
+        (event.target instanceof HTMLElement && event.target.isContentEditable)) {
+      return;
+    }
+
+    if (key === 'r') {
+      zoomAtCenter(INITIAL_BOARD_ZOOM);
+      return;
+    }
+
+    const zoomStep = Number(zoomControl.step);
+    zoomAtCenter((Number(zoomControl.value) + (isZoomIn ? zoomStep : -zoomStep)) / 100);
   });
 }
 
