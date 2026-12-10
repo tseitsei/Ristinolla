@@ -116,13 +116,19 @@ function setupBoardZoomControl() {
 
   document.addEventListener('keydown', (event) => {
     const key = event.key.toLowerCase();
+    const isSignChoice = !gameStarted && (key === 'x' || key === 'o');
     const isZoomIn = event.key === '+';
     const isZoomOut = event.key === '-';
-    if ((key !== 'r' && !isZoomIn && !isZoomOut) ||
+    if ((!isSignChoice && key !== 'r' && !isZoomIn && !isZoomOut) ||
         event.ctrlKey || event.metaKey || event.altKey ||
         (event.target instanceof HTMLInputElement && event.target.type !== 'range') ||
         event.target instanceof HTMLTextAreaElement || event.target instanceof HTMLSelectElement ||
         (event.target instanceof HTMLElement && event.target.isContentEditable)) {
+      return;
+    }
+
+    if (isSignChoice) {
+      startGameWithChoice(key.toUpperCase());
       return;
     }
 
