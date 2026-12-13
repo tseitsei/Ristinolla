@@ -318,6 +318,10 @@
         pointer-events: none;
       }
 
+      .touch-screen .cell.keyboard-cursor::after {
+        display: none;
+      }
+
       .cell.x {
         color: var(--x);
         cursor: default;
