@@ -22,6 +22,7 @@ let renderedBounds = null;
 let highlightedAiMove = null;
 let winningLine = new Set();
 let boardZoom = INITIAL_BOARD_ZOOM;
+let keyboardCursor = { x: 0, y: 0 };
 
 // Näytä merkinnän valinta
 function showChoiceScreen() {
@@ -170,6 +171,57 @@ function setupShortcutDialog() {
   });
 }
 
+function setupBoardKeyboardNavigation() {
+  const directions = {
+    ArrowUp: { x: 0, y: -1 },
+    ArrowDown: { x: 0, y: 1 },
+    ArrowLeft: { x: -1, y: 0 },
+    ArrowRight: { x: 1, y: 0 }
+  };
+  const boardStage = document.querySelector('.board-stage');
+
+  document.addEventListener('keydown', (event) => {
+    const direction = directions[event.key];
+    if (!direction || event.ctrlKey || event.metaKey || event.altKey ||
+        event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement ||
+        event.target instanceof HTMLSelectElement ||
+        (event.target instanceof HTMLElement && event.target.isContentEditable) ||
+        document.getElementById('shortcut-dialog').open) {
+      return;
+    }
+
+    event.preventDefault();
+    const previousCell = document.querySelector('.cell.keyboard-cursor');
+    keyboardCursor = {
+      x: keyboardCursor.x + direction.x,
+      y: keyboardCursor.y + direction.y
+    };
+
+    if (keyboardCursor.x < renderedBounds.minX || keyboardCursor.x > renderedBounds.maxX ||
+        keyboardCursor.y < renderedBounds.minY || keyboardCursor.y > renderedBounds.maxY) {
+      renderBoard();
+    } else {
+      previousCell?.classList.remove('keyboard-cursor');
+      document.querySelector(
+        `.cell[data-x="${keyboardCursor.x}"][data-y="${keyboardCursor.y}"]`
+      ).classList.add('keyboard-cursor');
+    }
+
+    const cursorCell = document.querySelector('.cell.keyboard-cursor');
+    const stageRect = boardStage.getBoundingClientRect();
+    const cellRect = cursorCell.getBoundingClientRect();
+    const visibleLeft = stageRect.left + boardStage.clientLeft;
+    const visibleTop = stageRect.top + boardStage.clientTop;
+    const visibleRight = visibleLeft + boardStage.clientWidth;
+    const visibleBottom = visibleTop + boardStage.clientHeight;
+
+    if (cellRect.left < visibleLeft) boardStage.scrollLeft += cellRect.left - visibleLeft;
+    else if (cellRect.right > visibleRight) boardStage.scrollLeft += cellRect.right - visibleRight;
+    if (cellRect.top < visibleTop) boardStage.scrollTop += cellRect.top - visibleTop;
+    else if (cellRect.bottom > visibleBottom) boardStage.scrollTop += cellRect.bottom - visibleBottom;
+  });
+}
+
 function setupBoardTouchControls() {
   const boardStage = document.querySelector('.board-stage');
   const pointers = new Map();
@@ -302,10 +354,10 @@ function getBounds() {
   const cells = getUsedCells();
   if (cells.length === 0) {
     return {
-      minX: -INITIAL_BOARD_RADIUS,
-      maxX: INITIAL_BOARD_RADIUS,
-      minY: -INITIAL_BOARD_RADIUS,
-      maxY: INITIAL_BOARD_RADIUS
+      minX: Math.min(-INITIAL_BOARD_RADIUS, keyboardCursor.x),
+      maxX: Math.max(INITIAL_BOARD_RADIUS, keyboardCursor.x),
+      minY: Math.min(-INITIAL_BOARD_RADIUS, keyboardCursor.y),
+      maxY: Math.max(INITIAL_BOARD_RADIUS, keyboardCursor.y)
     };
   }
   
@@ -318,6 +370,11 @@ function getBounds() {
     minY = Math.min(minY, y);
     maxY = Math.max(maxY, y);
   }
+
+  minX = Math.min(minX, keyboardCursor.x);
+  maxX = Math.max(maxX, keyboardCursor.x);
+  minY = Math.min(minY, keyboardCursor.y);
+  maxY = Math.max(maxY, keyboardCursor.y);
   
   // Lisää marginaali
   minX = Math.min(minX - 2, -INITIAL_BOARD_RADIUS);
@@ -347,6 +404,9 @@ function renderBoard() {
       const cell = document.createElement('div');
       cell.className = 'cell';
       const value = getCell(x, y);
+      if (keyboardCursor.x === x && keyboardCursor.y === y) {
+        cell.classList.add('keyboard-cursor');
+      }
       cell.textContent = value;
       cell.dataset.x = x;
       cell.dataset.y = y;
@@ -592,6 +652,7 @@ document.addEventListener('DOMContentLoaded', () => {
   
   setupBoardTouchControls();
   setupBoardZoomControl();
+  setupBoardKeyboardNavigation();
   setupShortcutDialog();
   renderBoard();
   centerBoardView();

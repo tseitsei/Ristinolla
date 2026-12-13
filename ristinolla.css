@@ -252,7 +252,7 @@
 
       .shortcut-list > div {
         display: grid;
-        grid-template-columns: 5rem 1fr;
+        grid-template-columns: 7.5rem 1fr;
         align-items: center;
         gap: 0.75rem;
       }
@@ -302,6 +302,20 @@
 
       .cell:not(.x):not(.o):hover {
         background: rgba(148, 163, 184, 0.1);
+      }
+
+      .cell.keyboard-cursor {
+        z-index: 1;
+      }
+
+      .cell.keyboard-cursor::after {
+        position: absolute;
+        z-index: 1;
+        inset: 3px;
+        border: 2px solid var(--text);
+        border-radius: 2px;
+        content: "";
+        pointer-events: none;
       }
 
       .cell.x {
