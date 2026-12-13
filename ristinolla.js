@@ -182,11 +182,19 @@ function setupBoardKeyboardNavigation() {
 
   document.addEventListener('keydown', (event) => {
     const direction = directions[event.key];
-    if (!direction || event.ctrlKey || event.metaKey || event.altKey ||
+    const isPlacementKey = event.key === 'Enter';
+    if ((!direction && !isPlacementKey) || event.ctrlKey || event.metaKey || event.altKey ||
         event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement ||
         event.target instanceof HTMLSelectElement ||
         (event.target instanceof HTMLElement && event.target.isContentEditable) ||
         document.getElementById('shortcut-dialog').open) {
+      return;
+    }
+
+    if (isPlacementKey) {
+      if (!gameActive || gameOver) return;
+      event.preventDefault();
+      humanMove(keyboardCursor.x, keyboardCursor.y);
       return;
     }
 
