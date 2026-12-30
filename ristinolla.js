@@ -57,6 +57,7 @@ function startGameWithChoice(playerChoice) {
   gameStarted = true;
   hideChoiceScreen();
   initGame();
+  document.querySelector('.board-stage').focus();
 }
 
 function centerBoardView() {
