@@ -18,6 +18,7 @@ let gameOver = false;
 let offsetX = 0;
 let offsetY = 0;
 let gameStarted = false;
+let gameSession = 0;
 let renderedBounds = null;
 let highlightedAiMove = null;
 let winningLine = new Set();
@@ -58,6 +59,34 @@ function startGameWithChoice(playerChoice) {
   hideChoiceScreen();
   initGame();
   document.querySelector('.board-stage').focus();
+}
+
+function returnToChoiceScreen() {
+  gameSession++;
+  gameStarted = false;
+  gameActive = false;
+  gameOver = false;
+  board.clear();
+  offsetX = 0;
+  offsetY = 0;
+  keyboardCursor = { x: 0, y: 0 };
+  renderedBounds = null;
+  highlightedAiMove = null;
+  winningLine = new Set();
+
+  const boardStage = document.querySelector('.board-stage');
+  boardStage.scrollLeft = 0;
+  boardStage.scrollTop = 0;
+  renderBoard();
+  centerBoardView();
+  showChoiceScreen();
+}
+
+function scheduleGameTimeout(callback, delay) {
+  const gameSessionAtSchedule = gameSession;
+  setTimeout(() => {
+    if (gameSessionAtSchedule === gameSession) callback();
+  }, delay);
 }
 
 function centerBoardView() {
@@ -146,10 +175,11 @@ function setupBoardZoomControl() {
   document.addEventListener('keydown', (event) => {
     const key = event.key.toLowerCase();
     const isSignChoice = !gameStarted && (key === 'x' || key === 'o');
+    const isNewGame = gameStarted && (key === 'n' || event.code === 'KeyN');
     const isCenterBoard = key === 'c' || event.code === 'KeyC';
     const isZoomIn = event.key === '+';
     const isZoomOut = event.key === '-';
-    if ((!isSignChoice && !isCenterBoard && key !== 'r' && !isZoomIn && !isZoomOut) ||
+    if ((!isSignChoice && !isNewGame && !isCenterBoard && key !== 'r' && !isZoomIn && !isZoomOut) ||
         event.ctrlKey || event.metaKey || event.altKey ||
         (event.target instanceof HTMLInputElement && event.target.type !== 'range') ||
         event.target instanceof HTMLTextAreaElement || event.target instanceof HTMLSelectElement ||
@@ -159,6 +189,11 @@ function setupBoardZoomControl() {
 
     if (isSignChoice) {
       startGameWithChoice(key.toUpperCase());
+      return;
+    }
+
+    if (isNewGame) {
+      returnToChoiceScreen();
       return;
     }
 
@@ -350,6 +385,7 @@ function setupBoardTouchControls() {
 
 // Alusta peli
 function initGame() {
+  gameSession++;
   board.clear();
   gameActive = true;
   gameOver = false;
@@ -500,7 +536,7 @@ function humanMove(x, y) {
     updateStatus('Voitit! 🎉', HUMAN);
     gameOver = true;
     renderBoard();
-    setTimeout(() => {
+    scheduleGameTimeout(() => {
       gameStarted = false;
       showChoiceScreen();
     }, 4000);
@@ -509,7 +545,7 @@ function humanMove(x, y) {
   
   renderBoard();
   updateStatus('Tekoälyn vuoro...', AI);
-  setTimeout(aiMove, 500);
+  scheduleGameTimeout(aiMove, 500);
 }
 
 // Tekoälyn siirto
@@ -556,7 +592,7 @@ function aiMove() {
     updateStatus('Tekoäly voitti! 🤖', AI);
     gameOver = true;
     renderBoard();
-    setTimeout(() => {
+    scheduleGameTimeout(() => {
       gameStarted = false;
       showChoiceScreen();
     }, 2000);
