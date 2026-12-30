@@ -58,7 +58,7 @@ function startGameWithChoice(playerChoice) {
   gameStarted = true;
   hideChoiceScreen();
   initGame();
-  document.querySelector('.board-stage').focus();
+  document.querySelector('.board-stage').focus({ preventScroll: true });
 }
 
 function returnToChoiceScreen() {
