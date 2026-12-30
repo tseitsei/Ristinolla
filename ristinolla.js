@@ -65,6 +65,27 @@ function centerBoardView() {
   boardStage.scrollTop = (boardStage.scrollHeight - boardStage.clientHeight) / 2;
 }
 
+function centerBoardOnPlayedCells() {
+  const cells = getUsedCells();
+  if (cells.length === 0) return;
+
+  const center = cells.reduce(
+    (sum, cell) => ({ x: sum.x + cell.x, y: sum.y + cell.y }),
+    { x: 0, y: 0 }
+  );
+  center.x /= cells.length;
+  center.y /= cells.length;
+
+  const boardStage = document.querySelector('.board-stage');
+  const boardDiv = document.getElementById('board');
+  const point = {
+    x: (center.x - renderedBounds.minX + 0.5) * CELL_SIZE,
+    y: (center.y - renderedBounds.minY + 0.5) * CELL_SIZE
+  };
+  boardStage.scrollLeft = boardDiv.offsetLeft + point.x * boardZoom - boardStage.clientWidth / 2;
+  boardStage.scrollTop = boardDiv.offsetTop + point.y * boardZoom - boardStage.clientHeight / 2;
+}
+
 function getStagePoint(event, boardStage) {
   const rect = boardStage.getBoundingClientRect();
   return {
@@ -120,9 +141,10 @@ function setupBoardZoomControl() {
   document.addEventListener('keydown', (event) => {
     const key = event.key.toLowerCase();
     const isSignChoice = !gameStarted && (key === 'x' || key === 'o');
+    const isCenterBoard = key === 'c';
     const isZoomIn = event.key === '+';
     const isZoomOut = event.key === '-';
-    if ((!isSignChoice && key !== 'r' && !isZoomIn && !isZoomOut) ||
+    if ((!isSignChoice && !isCenterBoard && key !== 'r' && !isZoomIn && !isZoomOut) ||
         event.ctrlKey || event.metaKey || event.altKey ||
         (event.target instanceof HTMLInputElement && event.target.type !== 'range') ||
         event.target instanceof HTMLTextAreaElement || event.target instanceof HTMLSelectElement ||
@@ -132,6 +154,11 @@ function setupBoardZoomControl() {
 
     if (isSignChoice) {
       startGameWithChoice(key.toUpperCase());
+      return;
+    }
+
+    if (isCenterBoard) {
+      centerBoardOnPlayedCells();
       return;
     }
 
