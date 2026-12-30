@@ -78,12 +78,16 @@ function centerBoardOnPlayedCells() {
 
   const boardStage = document.querySelector('.board-stage');
   const boardDiv = document.getElementById('board');
+  const boardRect = boardDiv.getBoundingClientRect();
+  const stageRect = boardStage.getBoundingClientRect();
   const point = {
-    x: (center.x - renderedBounds.minX + 0.5) * CELL_SIZE,
-    y: (center.y - renderedBounds.minY + 0.5) * CELL_SIZE
+    x: boardRect.left + (center.x - renderedBounds.minX + 0.5) * CELL_SIZE * boardZoom,
+    y: boardRect.top + (center.y - renderedBounds.minY + 0.5) * CELL_SIZE * boardZoom
   };
-  boardStage.scrollLeft = boardDiv.offsetLeft + point.x * boardZoom - boardStage.clientWidth / 2;
-  boardStage.scrollTop = boardDiv.offsetTop + point.y * boardZoom - boardStage.clientHeight / 2;
+  const centerX = stageRect.left + boardStage.clientLeft + boardStage.clientWidth / 2;
+  const centerY = stageRect.top + boardStage.clientTop + boardStage.clientHeight / 2;
+  boardStage.scrollLeft += point.x - centerX;
+  boardStage.scrollTop += point.y - centerY;
 }
 
 function getStagePoint(event, boardStage) {
@@ -141,7 +145,7 @@ function setupBoardZoomControl() {
   document.addEventListener('keydown', (event) => {
     const key = event.key.toLowerCase();
     const isSignChoice = !gameStarted && (key === 'x' || key === 'o');
-    const isCenterBoard = key === 'c';
+    const isCenterBoard = key === 'c' || event.code === 'KeyC';
     const isZoomIn = event.key === '+';
     const isZoomOut = event.key === '-';
     if ((!isSignChoice && !isCenterBoard && key !== 'r' && !isZoomIn && !isZoomOut) ||
